@@ -52,7 +52,7 @@ app-cold/build/outputs/apk/debug/app-cold-debug.apk
 app-view/build/outputs/apk/debug/app-view-debug.apk
 ```
 
-在 `local.properties` 写入 `sdk.dir`。WalletConnect 的 Project ID 可在观察端设置中保存并重启生效，也可在 `local.properties` 或构建环境中配置 `WALLETCONNECT_PROJECT_ID`。升级到 WalletKit 后，已有会话可能需要重新配对。
+在 `local.properties` 写入 `sdk.dir`。首次在观察端设置 WalletConnect Project ID 后立即生效，切换项目时需重启应用。也可在 `local.properties` 或构建环境中配置 `WALLETCONNECT_PROJECT_ID`。升级到 WalletKit 后，已有会话可能需要重新配对。
 
 本地构建可不包含 Monero wallet2。如需对应功能，请先在 Linux 上用 `bash native/monero/build.sh <abi>` 构建目标 ARM 设备的原生库，再打包 APK。详见[发布检查](CONTRIBUTING.md#github-releases)。
 

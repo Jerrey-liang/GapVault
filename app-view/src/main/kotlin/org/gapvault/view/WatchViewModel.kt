@@ -65,6 +65,7 @@ import org.gapvault.view.dapp.XrpRpc
 import org.gapvault.view.dapp.UtxoRpc
 import org.gapvault.view.dapp.RpcStrings
 import org.gapvault.view.dapp.WalletConnectManager
+import org.gapvault.view.dapp.WalletConnectStartup
 import org.gapvault.view.watch.BalanceQuery
 import org.gapvault.view.watch.BalanceResult
 import org.gapvault.view.watch.BtcFeeRate
@@ -3502,9 +3503,14 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
 
     fun updateWalletConnectProjectId(value: String) {
         val normalized = value.trim()
-        walletConnectProjectId = normalized
         store.walletConnectProjectId = normalized
-        message = str(R.string.wvm_wc_project_id_saved)
+        walletConnectProjectId = store.walletConnectProjectId
+        val action = WalletConnectManager.initialize(getApplication(), walletConnectProjectId)
+        message = str(when (action) {
+            WalletConnectStartup.Action.DISABLED -> R.string.wvm_wc_missing_project_id
+            WalletConnectStartup.Action.RESTART -> R.string.wvm_wc_project_id_saved
+            else -> R.string.wvm_wc_project_id_applied
+        })
     }
 
     fun updateEsplora(value: String) {
@@ -4071,11 +4077,19 @@ class WatchViewModel(application: Application) : AndroidViewModel(application) {
         dappSignature = null
     }
 
+    private var pendingWalletLink: kotlinx.coroutines.Job? = null
+
     /** 统一处理浏览器深链：WalletConnect 配对或 TON Connect 连接。 */
     fun handleDeepLink(uri: String) {
+        pendingWalletLink?.cancel()
         val text = uri.trim()
         when {
-            text.startsWith("wc:", ignoreCase = true) -> pairWalletConnect(text) { }
+            text.startsWith("wc:", ignoreCase = true) -> {
+                pendingWalletLink = viewModelScope.launch {
+                    if (WalletConnectManager.awaitReady()) pairWalletConnect(text) { }
+                    else message = wcStatusDetail ?: str(R.string.wvm_wc_not_initialized)
+                }
+            }
             TonConnectLinks.isTonConnect(text) -> connectTon(text) { }
             else -> message = str(R.string.wvm_tc_invalid_link)
         }

@@ -29,19 +29,28 @@ object WalletConnectManager {
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private var started = false
+    private val startup = WalletConnectStartup()
     @Volatile private var initialized = false
+
+    private var status = Status.IDLE
+    private var statusDetail: String? = null
+
+    private fun report(value: Status, detail: String? = null) {
+        status = value
+        statusDetail = detail
+        listener?.onStatus(value, detail)
+    }
 
     var listener: Listener? = null
         set(value) {
             field = value
-            if (value != null && initialized) {
-                postSessions()
+            if (value != null) {
+                value.onStatus(status, statusDetail)
+                if (initialized) postSessions()
             }
         }
 
-    val isReady: Boolean
-        get() = initialized
+    internal suspend fun awaitReady(): Boolean = startup.awaitReady()
 
     private val delegate = object : WalletKit.WalletDelegate {
         override fun onSessionProposal(
@@ -82,31 +91,34 @@ object WalletConnectManager {
         ) = Unit
 
         override fun onConnectionStateChange(state: Wallet.Model.ConnectionState) {
-            if (state.isAvailable && initialized) {
-                main.post { listener?.onStatus(Status.READY, null) }
-                postSessions()
+            main.post {
+                if (initialized) {
+                    report(if (state.isAvailable) Status.READY else Status.CONNECTING)
+                    if (state.isAvailable) postSessions()
+                }
             }
         }
 
         override fun onError(error: Wallet.Model.Error) {
             main.post {
-                listener?.onStatus(Status.ERROR, error.throwable.message ?: rpcString(R.string.wvm_wc_error))
+                report(Status.ERROR, error.throwable.message ?: rpcString(R.string.wvm_wc_error))
             }
         }
     }
 
     /** 进程内只初始化一次；重复调用安全。 */
-    fun initialize(application: Application, projectId: String) {
-        if (started) {
-            if (initialized) listener?.onStatus(Status.READY, null)
-            return
+    internal fun initialize(application: Application, projectId: String): WalletConnectStartup.Action {
+        val action = startup.configure(projectId)
+        when (action) {
+            WalletConnectStartup.Action.DISABLED -> fail(rpcString(R.string.wvm_wc_missing_project_id))
+            WalletConnectStartup.Action.REUSE, WalletConnectStartup.Action.RESTART -> Unit
+            WalletConnectStartup.Action.START -> start(application, projectId)
         }
-        if (projectId.isBlank()) {
-            fail(rpcString(R.string.wvm_wc_missing_project_id))
-            return
-        }
-        started = true
-        main.post { listener?.onStatus(Status.CONNECTING, null) }
+        return action
+    }
+
+    private fun start(application: Application, projectId: String) {
+        main.post { report(Status.CONNECTING, null) }
 
         val metadata = Core.Model.AppMetaData(
             name = "View",
@@ -125,7 +137,7 @@ object WalletConnectManager {
                 onError = { error -> fail(error.throwable.message ?: rpcString(R.string.wvm_wc_relay_failed)) }
             )
             initializeWallet(0)
-        }.onFailure { fail(it.message ?: rpcString(R.string.wvm_wc_init_failed)) }
+        }.onFailure { failStartup(it.message) }
     }
 
     /** CoreClient 初始化是异步的，WalletKit 需在其就绪后重试初始化。 */
@@ -137,16 +149,17 @@ object WalletConnectManager {
                     runCatching { WalletKit.setWalletDelegate(delegate) }
                         .onSuccess {
                             initialized = true
-                            main.post { listener?.onStatus(Status.READY, null) }
+                            startup.finish(true)
+                            main.post { report(Status.READY, null) }
                             postSessions()
                         }
-                        .onFailure { fail(it.message ?: rpcString(R.string.wvm_wc_init_failed)) }
+                        .onFailure { failStartup(it.message) }
                 },
                 onError = { error ->
                     if (attempt < MAX_INIT_ATTEMPTS) {
                         main.postDelayed({ initializeWallet(attempt + 1) }, INIT_RETRY_DELAY_MS)
                     } else {
-                        fail(error.throwable.message ?: rpcString(R.string.wvm_wc_init_failed))
+                        failStartup(error.throwable.message)
                     }
                 }
             )
@@ -154,7 +167,7 @@ object WalletConnectManager {
             if (attempt < MAX_INIT_ATTEMPTS) {
                 main.postDelayed({ initializeWallet(attempt + 1) }, INIT_RETRY_DELAY_MS)
             } else {
-                fail(error.message ?: rpcString(R.string.wvm_wc_init_failed))
+                failStartup(error.message)
             }
         }
     }
@@ -169,11 +182,15 @@ object WalletConnectManager {
             onResult(false, rpcString(R.string.wvm_wc_not_initialized))
             return
         }
-        WalletKit.pair(
-            Wallet.Params.Pair(text),
-            onSuccess = { onResult(true, null) },
-            onError = { error -> onResult(false, error.throwable.message ?: rpcString(R.string.wvm_wc_pair_failed)) }
-        )
+        try {
+            WalletKit.pair(
+                Wallet.Params.Pair(text),
+                onSuccess = { onResult(true, null) },
+                onError = { error -> onResult(false, error.throwable.message ?: rpcString(R.string.wvm_wc_pair_failed)) }
+            )
+        } catch (error: Exception) {
+            onResult(false, error.message ?: rpcString(R.string.wvm_wc_pair_failed))
+        }
     }
 
     fun approve(
@@ -321,8 +338,13 @@ object WalletConnectManager {
         main.post { listener?.onSessionsChanged(active) }
     }
 
+    private fun failStartup(detail: String?) {
+        startup.finish(false)
+        fail(detail ?: rpcString(R.string.wvm_wc_init_failed))
+    }
+
     private fun fail(message: String) {
-        main.post { listener?.onStatus(Status.ERROR, message) }
+        main.post { report(Status.ERROR, message) }
     }
 
     private const val MAX_INIT_ATTEMPTS = 12

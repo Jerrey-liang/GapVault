@@ -53,7 +53,7 @@ app-cold/build/outputs/apk/debug/app-cold-debug.apk
 app-view/build/outputs/apk/debug/app-view-debug.apk
 ```
 
-Set `sdk.dir` in `local.properties`. Configure the WalletConnect project ID in the view app settings and restart, or set `WALLETCONNECT_PROJECT_ID` in `local.properties` or the build environment. After upgrading to WalletKit, you may need to pair existing sessions again.
+Set `sdk.dir` in `local.properties`. Enter the WalletConnect project ID in the view app settings or set `WALLETCONNECT_PROJECT_ID` in `local.properties` or the build environment. The first in-app configuration takes effect immediately. Restart the app when switching projects. After upgrading to WalletKit, you may need to pair existing sessions again.
 
 Local builds can run without Monero wallet2. For wallet2 features, build the native libraries for the target ARM device using `bash native/monero/build.sh <abi>` on Linux before assembling the APK. See [release checks](docs/CONTRIBUTING.md#github-releases).
 

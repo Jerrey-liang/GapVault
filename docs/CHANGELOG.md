@@ -72,6 +72,7 @@ and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 - Bitcoin wallets show an unknown balance until a successful sync or an existing local record. The send form accepts an explicit integer fee rate or a node estimate. Failed requests no longer display a default rate as a recommendation.
+- WalletConnect waits for the wallet delegate before pairing a browser link during startup. The first project ID saved in the app now starts the SDK immediately.
 - Filecoin f1 and CKB addresses now use the standard payload and checksum rules. The cold app can correct saved entries by index. Watch imports and saved accounts are corrected only when the old address matches the public key. Re-export entries without public keys and compare the receive addresses on the cold device.
 - Bitcoin transaction IDs exclude witness data. Amounts with fractional satoshis are rejected.
 - Balance views track network, endpoint and account selection. Unavailable balances and partial totals are distinguished from confirmed zeros. The EVM node must report the selected chain ID before the app builds or broadcasts a transfer.

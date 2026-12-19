@@ -211,6 +211,7 @@
     <string name="wvm_wc_respond_failed">Failed to return signature</string>
     <string name="wvm_wc_respond_error_failed">Failed to return error</string>
     <string name="wvm_wc_disconnect_failed">Failed to disconnect</string>
+    <string name="wvm_wc_project_id_applied">WalletConnect Project ID saved</string>
     <string name="wvm_wc_project_id_saved">Project ID saved, restart the app to apply</string>
     <string name="wvm_invalid_vote_count">Votes must be greater than zero</string>
     <string name="wvm_tron_unsupported_action">Unsupported action</string>
