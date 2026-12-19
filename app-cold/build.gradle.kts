@@ -105,8 +105,13 @@ tasks.register("verifyNoInternetPermission") {
 }
 
 dependencies {
+    constraints {
+        implementation("net.java.dev.jna:jna:5.17.0") {
+            because("Use the same JNA version on JVM and Android with 16 KB x86_64 page support")
+        }
+    }
     implementation(project(":shared:ui"))
-    implementation("org.bitcoindevkit:bdk-android:1.2.0")
+    implementation("org.bitcoindevkit:bdk-android:2.3.0")
     implementation("com.gorunjinian:bcur-kotlin-android:1.0.5")
 
     implementation("androidx.core:core-ktx:1.13.1")
