@@ -13,7 +13,6 @@ import org.gapvault.core.btc.BtcWatchDatabase
 import org.gapvault.core.btc.PsbtOps
 import org.gapvault.core.chain.Hashes
 import java.io.File
-import kotlin.math.ceil
 
 data class WatchTx(
     val txid: String,
@@ -71,21 +70,6 @@ class WatchWallet private constructor(
             client.close()
         }
     }
-
-    /** 读取 Esplora 费率估计；失败时回退到 10 sat/vB。 */
-    fun feeRate(esploraUrl: String): Long =
-        runCatching {
-            val client = EsploraClient(esploraUrl)
-            try {
-                val estimates: Map<UShort, Double> = client.getFeeEstimates()
-                val selected: Double? = listOf(2, 3, 6, 12, 144)
-                    .firstNotNullOfOrNull { target -> estimates[target.toUShort()] }
-                    ?: estimates.values.minOrNull()
-                selected?.let { ceil(it).toLong().coerceIn(1L, 1000L) } ?: 10L
-            } finally {
-                client.close()
-            }
-        }.getOrDefault(10L)
 
     @Synchronized
     fun balanceSat(): Long {

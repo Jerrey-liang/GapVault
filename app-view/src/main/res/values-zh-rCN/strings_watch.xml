@@ -74,6 +74,7 @@
     <string name="watch_address_copied">地址已复制</string>
     <string name="watch_broadcast_recap">金额 %1$s BTC → %2$s</string>
     <string name="watch_amount_btc">金额（BTC）</string>
+    <string name="watch_invalid_btc_fee_rate">请输入 1 至 1000 的整数费率（sat/vB），或获取建议费率。</string>
     <string name="watch_fee_rate">费率 sat/vB</string>
     <string name="watch_build_psbt">生成待签 PSBT</string>
     <string name="watch_change_note">找零将自动回到本钱包的找零链；手续费由费率与交易大小决定。</string>

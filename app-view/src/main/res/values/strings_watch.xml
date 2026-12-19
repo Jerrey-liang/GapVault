@@ -74,6 +74,7 @@
     <string name="watch_address_copied">Address copied</string>
     <string name="watch_broadcast_recap">Amount %1$s BTC → %2$s</string>
     <string name="watch_amount_btc">Amount (BTC)</string>
+    <string name="watch_invalid_btc_fee_rate">Enter a whole fee rate from 1 to 1,000 sat/vB or fetch a suggestion.</string>
     <string name="watch_fee_rate">Fee rate (sat/vB)</string>
     <string name="watch_build_psbt">Build unsigned PSBT</string>
     <string name="watch_change_note">Change returns automatically to this wallet\'s change chain; the fee is determined by the fee rate and transaction size.</string>

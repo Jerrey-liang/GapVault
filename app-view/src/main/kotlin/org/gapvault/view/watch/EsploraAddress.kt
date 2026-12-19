@@ -26,12 +26,8 @@ internal object EsploraAddress {
     fun transactionHex(esploraUrl: String, txid: String): ByteArray =
         hexToBytes(get(esploraUrl, "/tx/${encode(txid)}/hex").trim())
 
-    fun feeRateSatPerVb(esploraUrl: String): Long? {
-        val json = JSONObject(get(esploraUrl, "/fee-estimates"))
-        return listOf("2", "3", "6", "1")
-            .firstNotNullOfOrNull { target -> json.optDouble(target, -1.0).takeIf { it > 0 } }
-            ?.let { kotlin.math.ceil(it).toLong().coerceIn(1L, 1000L) }
-    }
+    fun feeRateSatPerVb(esploraUrl: String): Long? =
+        BtcFeeRate.estimate(JSONObject(get(esploraUrl, "/fee-estimates")))
 
     fun broadcast(esploraUrl: String, txHex: String): String =
         RpcHttp.postText(esploraUrl.trimEnd('/') + "/tx", txHex)
