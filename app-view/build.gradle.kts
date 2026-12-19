@@ -111,8 +111,8 @@ dependencies {
     implementation(project(":shared:ui"))
     implementation("org.bitcoindevkit:bdk-android:2.3.0")
     implementation("com.gorunjinian:bcur-kotlin-android:1.0.5")
-    implementation("com.walletconnect:android-core:1.35.2")
-    implementation("com.walletconnect:web3wallet:1.35.2")
+    implementation("com.reown:android-core:1.4.8")
+    implementation("com.reown:walletkit:1.4.8")
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.3")
@@ -130,6 +130,7 @@ dependencies {
     implementation("com.google.zxing:core:3.5.4")
 
     testImplementation(kotlin("test-junit5"))
+    testImplementation("org.json:json:20250517")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.1.3")
 
     androidTestImplementation("androidx.test:runner:1.6.2")

@@ -264,4 +264,5 @@
     <string name="wvm_monero_destination_invalid">Monero 收款地址无效</string>
     <string name="wvm_monero_busy">Monero 钱包正在同步，请等待完成</string>
     <string name="wvm_monero_integrated_unsupported">暂不支持 Monero 集成地址</string>
+    <string name="wvm_evm_wrong_network">节点与所选 EVM 网络不一致。请检查网络或清空自定义节点。</string>
 </resources>

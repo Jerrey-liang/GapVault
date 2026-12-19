@@ -264,4 +264,5 @@
     <string name="wvm_monero_destination_invalid">Invalid Monero destination address</string>
     <string name="wvm_monero_busy">The Monero wallet is syncing; wait for it to finish</string>
     <string name="wvm_monero_integrated_unsupported">Integrated Monero addresses are not supported</string>
+    <string name="wvm_evm_wrong_network">The node is on a different EVM network. Check your selection or clear the custom node.</string>
 </resources>

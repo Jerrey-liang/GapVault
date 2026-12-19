@@ -3,13 +3,12 @@ package org.gapvault.view.dapp
 import android.app.Application
 import android.os.Handler
 import android.os.Looper
-import com.walletconnect.android.Core
-import com.walletconnect.android.CoreClient
-import com.walletconnect.android.relay.ConnectionType
-import com.walletconnect.web3.wallet.client.Wallet
-import com.walletconnect.web3.wallet.client.Web3Wallet
+import com.reown.android.Core
+import com.reown.android.CoreClient
+import com.reown.android.relay.ConnectionType
+import com.reown.walletkit.client.Wallet
+import com.reown.walletkit.client.WalletKit
 import org.gapvault.core.network.NetworkCatalog
-import org.gapvault.view.BuildConfig
 import org.gapvault.view.R
 
 /**
@@ -30,8 +29,8 @@ object WalletConnectManager {
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private var initialized = false
-    private var delegateSet = false
+    private var started = false
+    @Volatile private var initialized = false
 
     var listener: Listener? = null
         set(value) {
@@ -44,7 +43,7 @@ object WalletConnectManager {
     val isReady: Boolean
         get() = initialized
 
-    private val delegate = object : Web3Wallet.WalletDelegate {
+    private val delegate = object : WalletKit.WalletDelegate {
         override fun onSessionProposal(
             sessionProposal: Wallet.Model.SessionProposal,
             verifyContext: Wallet.Model.VerifyContext
@@ -72,11 +71,6 @@ object WalletConnectManager {
             postSessions()
         }
 
-        override fun onAuthRequest(
-            authRequest: Wallet.Model.AuthRequest,
-            verifyContext: Wallet.Model.VerifyContext
-        ) = Unit
-
         override fun onSessionSettleResponse(
             settleSessionResponse: Wallet.Model.SettledSessionResponse
         ) {
@@ -103,12 +97,15 @@ object WalletConnectManager {
 
     /** 进程内只初始化一次；重复调用安全。 */
     fun initialize(application: Application, projectId: String) {
-        if (initialized) return
+        if (started) {
+            if (initialized) listener?.onStatus(Status.READY, null)
+            return
+        }
         if (projectId.isBlank()) {
             fail(rpcString(R.string.wvm_wc_missing_project_id))
             return
         }
-        initialized = true
+        started = true
         main.post { listener?.onStatus(Status.CONNECTING, null) }
 
         val metadata = Core.Model.AppMetaData(
@@ -124,26 +121,26 @@ object WalletConnectManager {
                 projectId = projectId,
                 metaData = metadata,
                 connectionType = ConnectionType.AUTOMATIC,
+                telemetryEnabled = false,
                 onError = { error -> fail(error.throwable.message ?: rpcString(R.string.wvm_wc_relay_failed)) }
             )
             initializeWallet(0)
         }.onFailure { fail(it.message ?: rpcString(R.string.wvm_wc_init_failed)) }
     }
 
-    /** CoreClient 初始化是异步的，Web3Wallet 需在其就绪后重试初始化。 */
+    /** CoreClient 初始化是异步的，WalletKit 需在其就绪后重试初始化。 */
     private fun initializeWallet(attempt: Int) {
         runCatching {
-            Web3Wallet.initialize(
+            WalletKit.initialize(
                 Wallet.Params.Init(CoreClient),
                 onSuccess = {
-                    runCatching {
-                        if (!delegateSet) {
-                            Web3Wallet.setWalletDelegate(delegate)
-                            delegateSet = true
+                    runCatching { WalletKit.setWalletDelegate(delegate) }
+                        .onSuccess {
+                            initialized = true
+                            main.post { listener?.onStatus(Status.READY, null) }
+                            postSessions()
                         }
-                    }
-                    main.post { listener?.onStatus(Status.READY, null) }
-                    postSessions()
+                        .onFailure { fail(it.message ?: rpcString(R.string.wvm_wc_init_failed)) }
                 },
                 onError = { error ->
                     if (attempt < MAX_INIT_ATTEMPTS) {
@@ -172,7 +169,7 @@ object WalletConnectManager {
             onResult(false, rpcString(R.string.wvm_wc_not_initialized))
             return
         }
-        Web3Wallet.pair(
+        WalletKit.pair(
             Wallet.Params.Pair(text),
             onSuccess = { onResult(true, null) },
             onError = { error -> onResult(false, error.throwable.message ?: rpcString(R.string.wvm_wc_pair_failed)) }
@@ -254,7 +251,7 @@ object WalletConnectManager {
             onResult(false, rpcString(R.string.wvm_wc_unsupported_chain))
             return
         }
-        Web3Wallet.approveSession(
+        WalletKit.approveSession(
             Wallet.Params.SessionApprove(
                 proposerPublicKey = proposal.proposerPublicKey,
                 namespaces = namespaces,
@@ -269,7 +266,7 @@ object WalletConnectManager {
     }
 
     fun reject(proposal: Wallet.Model.SessionProposal, reason: String = rpcString(R.string.wvm_wc_rejected_by_user)) {
-        Web3Wallet.rejectSession(
+        WalletKit.rejectSession(
             Wallet.Params.SessionReject(proposal.proposerPublicKey, reason),
             onSuccess = {},
             onError = {}
@@ -277,7 +274,7 @@ object WalletConnectManager {
     }
 
     fun respond(topic: String, id: Long, result: String, onResult: (Boolean, String?) -> Unit) {
-        Web3Wallet.respondSessionRequest(
+        WalletKit.respondSessionRequest(
             Wallet.Params.SessionRequestResponse(
                 sessionTopic = topic,
                 jsonRpcResponse = Wallet.Model.JsonRpcResponse.JsonRpcResult(id, result)
@@ -294,7 +291,7 @@ object WalletConnectManager {
         message: String,
         onResult: (Boolean, String?) -> Unit = { _, _ -> }
     ) {
-        Web3Wallet.respondSessionRequest(
+        WalletKit.respondSessionRequest(
             Wallet.Params.SessionRequestResponse(
                 sessionTopic = topic,
                 jsonRpcResponse = Wallet.Model.JsonRpcResponse.JsonRpcError(id, code, message)
@@ -305,7 +302,7 @@ object WalletConnectManager {
     }
 
     fun disconnect(topic: String, onResult: (Boolean, String?) -> Unit) {
-        Web3Wallet.disconnectSession(
+        WalletKit.disconnectSession(
             Wallet.Params.SessionDisconnect(topic),
             onSuccess = {
                 onResult(true, null)
@@ -316,7 +313,7 @@ object WalletConnectManager {
     }
 
     fun sessions(): List<Wallet.Model.Session> =
-        runCatching { Web3Wallet.getListOfActiveSessions() }.getOrDefault(emptyList())
+        runCatching { WalletKit.getListOfActiveSessions() }.getOrDefault(emptyList())
 
     private fun postSessions() {
         if (!initialized) return

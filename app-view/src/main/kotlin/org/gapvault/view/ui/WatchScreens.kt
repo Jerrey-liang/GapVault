@@ -121,8 +121,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal val watchBalanceChains = setOf(
     Chain.BTC, Chain.EVM, Chain.TRON, Chain.SOLANA, Chain.COSMOS, Chain.XRP,
     Chain.TON, Chain.LTC, Chain.DOGE, Chain.BCH, Chain.ZEC,
-    Chain.NEAR, Chain.SUI, Chain.APTOS, Chain.XMR
-)
+    Chain.XMR
+) + AccountChainRpcSupport.chains
 
 /** 网络二级页可汇总全部地址原生币余额的链；BTC 按钱包展示，XMR 使用 view-key 卡片。 */
 private val watchTotalBalanceChains = watchBalanceChains - setOf(Chain.BTC, Chain.XMR)
@@ -440,15 +440,14 @@ private fun NetworkWalletsPage(
             )
         } else {
             // 可查询链先加载链状态，列表页直接给出全部地址的余额合计。
-            if (chain in watchBalanceChains) {
-                LaunchedEffect(network.networkKey) {
-                    vm.loadChain(chain)
-                    if (chain in watchTotalBalanceChains) vm.loadNetworkTotal(network)
+            if (chain in watchTotalBalanceChains && accounts.isNotEmpty()) {
+                LaunchedEffect(network.networkKey, accounts) {
+                    vm.loadNetworkTotal(network)
                 }
                 ChainBalanceCard(
                     vm,
                     network,
-                    showTotal = chain in watchTotalBalanceChains
+                    showTotal = true
                 )
             }
             if (accounts.isEmpty()) {
