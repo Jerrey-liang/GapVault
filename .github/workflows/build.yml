@@ -42,27 +42,15 @@ jobs:
             "platforms;android-34" "platforms;android-35" \
             "build-tools;34.0.0" "build-tools;35.0.0" "build-tools;36.0.0"
 
+      - name: Test Monero artifact selection
+        run: bash .github/scripts/test-fetch-monero.sh
+
       # 两个 ABI 必须来自同一次 main 构建，且原生源码和构建流程没有变化。
       - name: Fetch matching Monero native libraries
-        continue-on-error: ${{ !inputs.publish }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow monero-native.yml \
-            --branch main --status success --limit 1 --json databaseId,headSha \
-            --jq '.[0] | [.databaseId, .headSha] | @tsv')
-          read -r id sha <<< "$run"
-          [[ "$id" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
-          git diff --exit-code "$sha" HEAD -- native/monero .github/workflows/monero-native.yml
-          for abi in arm64-v8a armeabi-v7a; do
-            dir="$RUNNER_TEMP/native/$abi"
-            gh run download "$id" --repo "$GITHUB_REPOSITORY" \
-              --name "monero-native-$abi" --dir "$dir"
-            test -s "$dir/libgapvault_monero.so"
-            test -s "$dir/libc++_shared.so"
-          done
-          mv "$RUNNER_TEMP/native" native/monero/out
+          PUBLISH: ${{ inputs.publish && 'true' || 'false' }}
+        run: bash .github/scripts/fetch-monero.sh
 
       - name: Core tests
         run: ./gradlew :shared:core:test :app-cold:testDebugUnitTest :app-view:testDebugUnitTest --no-daemon

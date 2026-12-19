@@ -35,6 +35,9 @@ Uninstalling the cold app removes the local vault.
    the expected certificate SHA-256 digest (64 hex digits without separators).
 2. Run `monero-native` on `main` if its artifacts have expired or its inputs
    changed. Both ARM libraries must come from the same successful run.
+   The build looks for the most recent native run among the last 100 successful
+   main runs. Check the build summary for the source commit or a warning about
+   omitted wallet2 support. Only non-publishing builds may omit the libraries.
 3. Run `build` manually on `main` with `publish` selected. Pushes and pull
    requests only run checks and produce CI artifacts. The publish job signs
    the unsigned APKs from that run, verifies the certificate, native libraries
